@@ -302,7 +302,7 @@ $("tb").innerHTML = B.map(b => `<tr data-b="${b.id}"><td><b>${esc(b.n)}</b></td>
    by every blend of the same roast level. */
 const cv = $("cv"), ctx = cv.getContext("2d", {alpha:false});
 const small = () => innerWidth < 700 || innerHeight > innerWidth * 1.1;
-const META = {"R":{"medio":188,"oscuro":236},"P":{"medio":304,"oscuro":352},"n":{"original":545,"descafeinado":545,"master":791,"nube":779,"barista":711,"premium":803,"mexico":593},"level":{"original":"medio","descafeinado":"medio","master":"oscuro","nube":"oscuro","barista":"oscuro","premium":"oscuro","mexico":"oscuro"},"geo":{"hd":{"w":1920,"h":1080,"cols":2,"per":4}},"RS":4};
+const META = {"R":{"medio":376,"oscuro":472},"P":{"medio":608,"oscuro":704},"n":{"original":1087,"descafeinado":1087,"master":1579,"nube":1555,"barista":1419,"premium":1603,"mexico":1183},"level":{"original":"medio","descafeinado":"medio","master":"oscuro","nube":"oscuro","barista":"oscuro","premium":"oscuro","mexico":"oscuro"},"geo":{"hd":{"w":1920,"h":1080,"cols":2,"per":4}},"RS":8};
 let pack = null, FAILS = 0;
 const BLOB = new Map(), BMP = new Map(), INF = new Set(), DEC = new Set();
 let shown = -1, cur = 0, dir = 1;
@@ -316,7 +316,7 @@ function cell(i){
   return {u: `f/${shared ? pack.level : pack.id}/${pack.v}/${a}.webp`, x: (c % g.cols) * g.w, y: Math.floor(c / g.cols) * g.h, w: g.w, h: g.h, per: g.per};
 }
 const key = i => { const c = cell(i); return c.u + "#" + c.x + "," + c.y; };
-const CAP = () => small() ? 28 : 48;   // 1080p bitmaps are ~8 MB each in memory
+const CAP = () => small() ? 32 : 64;   // 1080p bitmaps are ~8 MB each in memory
 async function load(id){
   const v = "hd", level = META.level[id];   // full-HD motion tier (single-encoded); 2560px stills when you stop
   pack = {id, v, n: META.n[id], P: META.P[level], level};
@@ -324,7 +324,7 @@ async function load(id){
 }
 function order(){
   const c = Math.round(cur), n = pack.n, per = META.geo[pack.v].per, out = [];
-  for (let k = 0; k < per*6; k += per) out.push(c + dir*k);
+  for (let k = 0; k < per*12; k += per) out.push(c + dir*k);
   out.push(c - dir*per);
   for (let i = 0; i < n; i += per) out.push(i);
   return out;
@@ -366,7 +366,7 @@ function decode(i){
     draw(true); near();
   }).catch(() => DEC.delete(c.u));
 }
-function near(){ if (!pack) return; const c = Math.round(cur), per = META.geo[pack.v].per; decode(c); decode(c + 1); for (let k = per; k < per*3; k += per) decode(c + dir*k); decode(c - dir*per); }
+function near(){ if (!pack) return; const c = Math.round(cur), per = META.geo[pack.v].per; decode(c); decode(c + 1); for (let k = per; k < per*5; k += per) decode(c + dir*k); decode(c - dir*per); }
 const prefetch = () => { near(); pump(); };
 function bm(i){ return pack && i >= 0 && i < pack.n ? BMP.get(key(i)) : undefined; }
 function nearest(i){ if (!pack) return -1; if (bm(i)) return i; for (let k=1;k<pack.n;k++){ if (bm(i-dir*k)) return i-dir*k; if (k < 3 && bm(i+dir*k)) return i+dir*k; } return -1; }
@@ -387,7 +387,7 @@ function draw(force){
 /* ---------- REST tier ---------- */
 const rest = $("rest"), RURL = new Map();
 let restF = -1, restWant = -1;
-function restIndex(){                       // nearest 2560-px still to where the film is (stills every 4th 24-fps frame)
+function restIndex(){                       // nearest 2560-px still to where the film is (stills every 8th 48-fps frame)
   if (!pack) return -1;
   const last = pack.n - 1, f = Math.round(cur / META.RS) * META.RS;
   return last - cur < META.RS / 2 ? last : Math.min(f, last);
