@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GILA café concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/lenis.css">
+<style>
+/* VOICE: a coffee shop's tasting bar, in Spanish first — proud of origin, precise about roast.
+   IDEA: seven blends, one bean. Pick a blend and watch the same raw green bean become that blend: its roast, its grind, its cup.
+   PICTURE: a 20-second photoreal film per blend (Kling 3.0 pro, chained first/last frames) drawn frame-by-frame to canvas, everything falling downward with the scroll.
+   COLOUR and TYPE: terracotta film, espresso ink, GILA's pale rosa (#ffebef) for UI, one deep rosa accent; Archivo Expanded Black + Instrument Serif italic.
+   LAYOUT: hero with blend picker → pinned film with a live "ficha" (origin, roast meter, grind, prep, cup) → side-by-side comparison → B Corp story. */
+:root{--terra:#b9643c;--ink:#23120a;--cream:#f7ebdc;--rosa:#ffebef;--rosa2:#d9466e;--barro:#1b120e;--med:#8a5530;--dark:#2b170d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--barro);color:var(--ink)}
+body{font:16px/1.55 "Archivo",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.disp{font-weight:900;font-stretch:125%;letter-spacing:-.02em;line-height:.9;text-transform:uppercase}
+.it{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;text-transform:none;letter-spacing:0}
+
+.concept{position:fixed;z-index:60;top:0;left:0;right:0;min-height:30px;padding:6px 14px;background:var(--ink);color:var(--rosa);font-size:12px;font-weight:600;text-align:center;line-height:1.35}
+nav{position:fixed;z-index:20;top:30px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(4vw,16px);color:var(--ink);pointer-events:none}
+nav>*{pointer-events:auto}
+.logo{display:flex;align-items:baseline;gap:6px;text-decoration:none}
+.logo b{font-weight:900;font-stretch:125%;font-size:22px;letter-spacing:-.02em}
+.logo span{font-family:"Instrument Serif",serif;font-style:italic;font-size:22px}
+.navr{display:flex;gap:10px;align-items:center}
+.bcorp{font-size:12px;font-weight:700;border:1.5px solid currentColor;border-radius:99px;padding:5px 10px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;background:var(--ink);color:var(--cream);border:0;border-radius:99px;padding:0 18px;min-height:44px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.pill.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+
+/* hero */
+.hero{position:relative;isolation:isolate;min-height:100vh;min-height:100svh;padding:128px max(5vw,16px) 48px;display:grid;align-content:end;gap:28px;overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(20,8,3,.78),rgba(20,8,3,.1) 55%,transparent)}
+.hero h1{margin:0;font-size:clamp(52px,8vw,96px);color:var(--ink);position:absolute;top:120px;left:max(5vw,16px);right:max(5vw,16px)}
+.hero h1 .it{display:block;font-size:.42em;line-height:1.1;margin-top:.12em}
+.lede{color:var(--cream);max-width:560px;font-size:17px;margin:0;text-shadow:0 1px 18px rgba(0,0,0,.6)}
+.picker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.bl{position:relative;display:grid;gap:6px;text-align:left;background:rgba(255,235,239,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:0;border-radius:16px;padding:8px 8px 12px;cursor:pointer;transition:transform .25s cubic-bezier(.23,1,.32,1),box-shadow .25s cubic-bezier(.23,1,.32,1)}
+.bl:hover{transform:translateY(-6px)}
+.bl.on{box-shadow:0 0 0 2.5px var(--rosa2)}
+.bl img{aspect-ratio:4/3;object-fit:cover;border-radius:10px;width:100%}
+.bl b{font-weight:800;font-stretch:112%;font-size:15px;line-height:1.1;padding:0 2px}
+.bl small{font-size:12px;opacity:.75;padding:0 2px;line-height:1.3}
+.roast{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:0 2px}
+.roast i{width:10px;height:10px;border-radius:50%;background:var(--med)}
+.roast.o i{background:var(--dark)}
+
+/* film */
+#film{position:relative}
+.stage{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--terra)}
+.rest{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(20,8,3,.55),transparent 38%),linear-gradient(to right,rgba(20,8,3,.25),transparent 40%)}
+.load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--cream);font-size:13px;font-weight:600;display:grid;gap:8px;justify-items:center;transition:opacity .5s}
+.load .bar{width:180px;height:2px;background:#ffffff33;overflow:hidden}.load .bar i{display:block;height:100%;width:0;background:var(--rosa)}
+.switch{position:absolute;top:96px;left:max(5vw,16px);right:max(5vw,16px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;z-index:4}
+.switch::-webkit-scrollbar{display:none}
+.switch button{flex:none;border:0;border-radius:99px;padding:0 14px;min-height:36px;background:rgba(255,235,239,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+.switch button.on{background:var(--ink);color:var(--cream)}
+.switch button i{width:8px;height:8px;border-radius:50%;background:var(--med)}.switch button.o i{background:var(--dark);box-shadow:0 0 0 1px #fff6}
+.bname{position:absolute;left:max(5vw,16px);top:152px;margin:0;font-size:clamp(36px,4.8vw,84px);color:var(--ink);max-width:60vw}
+.bname .it{display:block;font-size:.4em;margin-top:.15em}
+.ficha{position:absolute;left:max(5vw,16px);bottom:6vh;width:min(420px,calc(100vw - 32px));color:var(--cream)}
+.step{position:absolute;left:0;right:0;bottom:0;visibility:hidden}
+.k{font-size:12px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.k:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--rosa2)}
+.step h3{margin:0 0 10px;font-weight:800;font-stretch:112%;font-size:clamp(22px,2.3vw,32px);line-height:1.08}
+.step p{margin:0;font-size:15px;line-height:1.45;opacity:.9}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.st{border:1px solid #f7ebdc40;border-radius:12px;padding:8px 10px;transition:background .5s,border-color .5s}
+.st.on{background:rgba(255,235,239,.14);border-color:var(--rosa)}
+.st b{display:block;font-size:13px;font-weight:800}
+.st span{display:block;font-size:12px;opacity:.35;transition:opacity .5s,color .5s;line-height:1.35}
+.st span.on{opacity:1;color:var(--rosa)}
+.meter{margin-top:14px}
+.track{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#9fb07a,#d7b46a 30%,#9a5a2e 55%,#4a2412 80%,#1d0f08)}
+.kpos{position:absolute;inset:0}.knob{position:absolute;top:50%;left:0;width:18px;height:18px;border-radius:50%;background:var(--cream);border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;margin-top:8px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{background:var(--rosa);color:var(--ink);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600}
+.bars{display:grid;gap:6px;margin-top:12px;font-size:12px}
+.bars div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center}
+.bars i{display:block;height:6px;border-radius:99px;background:#f7ebdc33;overflow:hidden}
+.bars i:after{content:"";display:block;height:100%;width:var(--w);background:var(--rosa)}
+.buy{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.buy .price{font-weight:900;font-stretch:112%;font-size:24px}
+.buy .pill{background:var(--rosa);color:var(--ink)}
+.rail{position:absolute;right:max(3vw,16px);top:50%;transform:translateY(-50%);display:grid;gap:12px;justify-items:end;font-size:12px;font-weight:600;color:var(--ink)}
+.rail span{display:flex;align-items:center;gap:10px;opacity:.62;transition:opacity .25s cubic-bezier(.23,1,.32,1)}
+.rail span:after{content:"";width:14px;height:1px;background:currentColor;transition:width .25s cubic-bezier(.23,1,.32,1)}
+.rail span.on{opacity:1}.rail span.on:after{width:34px}
+
+/* compare */
+.cmp{background:var(--rosa);color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(64px,9vw,120px) max(5vw,16px)}
+.cmp h2,.story h2{margin:0;font-size:clamp(38px,5vw,76px)}
+.cmp h2 .it,.story h2 .it{display:block;font-size:.62em;color:var(--rosa2);margin-top:.1em}
+.scroll{overflow-x:auto;margin-top:36px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px}
+th,td{text-align:left;padding:12px 10px;border-top:1px solid #23120a1f;vertical-align:top}
+th{font-size:12px;font-weight:700;opacity:.65;border-top:0}
+td b{font-weight:800;font-stretch:112%;font-size:16px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+tr{cursor:pointer}tr:hover td{background:#fff8}
+.story{background:var(--barro);color:var(--cream)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.story p{font-size:17px;max-width:62ch;opacity:.86}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#ffffff1f;margin-top:28px;border-radius:14px;overflow:hidden}
+.facts div{background:var(--barro);padding:18px 16px}.facts b{display:block;font-weight:900;font-stretch:125%;font-size:clamp(22px,2.8vw,36px);line-height:1}.facts small{font-size:13px;opacity:.7}
+.story figure{margin:0;border-radius:22px;overflow:hidden;aspect-ratio:4/5}.story figure img{width:100%;height:100%;object-fit:cover}
+footer{background:#120c09;color:#f7ebdcb3;padding:44px max(5vw,16px)}
+.fw{max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-end;font-size:13px}
+footer .logo{color:var(--cream)}footer .logo b,footer .logo span{font-size:36px}
+:focus-visible{outline:2px solid var(--rosa2);outline-offset:3px;border-radius:4px}
+::selection{background:var(--rosa2);color:#fff}
+html{scrollbar-color:#9a5a2e var(--cream);caret-color:var(--rosa2)}
+a{text-underline-offset:.18em;text-decoration-thickness:1px}
+.price,.buy .price,.bars,td{font-variant-numeric:tabular-nums}
+@media(pointer:coarse){.switch button{min-height:44px}}
+
+/* React Bits ports (vanilla): TiltedCard glare, BlurText words, ScrollReveal words */
+.bl{transform-style:preserve-3d;will-change:transform}
+.bl .glare{position:absolute;inset:0;border-radius:16px;pointer-events:none;opacity:0;mix-blend-mode:soft-light;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.85),transparent 55%);transition:opacity .25s cubic-bezier(.23,1,.32,1)}
+.bl:hover .glare{opacity:1}
+.bw{display:inline-block;will-change:transform,filter,opacity}
+.sr{display:inline-block}
+.magnet{will-change:transform}
+@media(min-width:1500px){
+  .switch{top:104px}.switch button{min-height:42px;font-size:15px;padding:0 18px}
+  .bname{top:168px}
+  .ficha{width:500px;bottom:7vh}.step h3{font-size:36px}.step p{font-size:17px}
+  .st b{font-size:15px}.st span{font-size:14px}.k{font-size:14px}.ticks,.bars{font-size:14px}
+  .chips span{font-size:15px;padding:6px 12px}.rail{font-size:14px}
+  .bl b{font-size:17px}.bl small{font-size:13px}.lede{font-size:19px;max-width:640px}
+}
+@media(max-width:1100px){.picker{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.bcorp{display:none}.rail{top:auto;bottom:max(2vh,12px);left:16px;right:16px;transform:none;display:flex;justify-content:space-between;gap:6px;color:var(--cream);text-shadow:0 1px 10px rgba(0,0,0,.6)}.rail span{opacity:.6}.rail span:after{display:none}.rail span.on{opacity:1;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.ficha{bottom:calc(max(2vh,12px) + 34px)!important}}
+@media(max-width:700px){
+  .concept{font-size:11px;min-height:44px}
+  nav{top:44px;padding:12px 16px}
+  .hero{padding-top:110px}
+  .hero h1{top:110px;font-size:clamp(46px,14vw,72px)}
+  .picker{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none}
+  .picker::-webkit-scrollbar{display:none}
+  .bl{flex:none;width:44vw;scroll-snap-align:start}
+  .switch{top:104px;left:16px;right:0;padding-right:16px}
+  .bname{top:150px;font-size:clamp(34px,11vw,56px);max-width:none;left:16px}
+  .ficha{left:16px;bottom:3vh}
+  .step p{font-size:14px}
+  .two{grid-template-columns:minmax(0,1fr)}.story figure{aspect-ratio:4/3}
+  .facts{grid-template-columns:minmax(0,1fr)}
+}
+
+/* 3D bag collection */
+.bolsas{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden;color:var(--cream);background:radial-gradient(ellipse 80% 60% at 50% 72%,#6b3519 0%,#2d150b 55%,#140a05 100%)}
+.bolsas canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.bolsas canvas:active{cursor:grabbing}
+.bolsas .scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,rgba(20,10,5,.82),rgba(20,10,5,.35) 32%,transparent 48%),linear-gradient(to top,rgba(20,10,5,.6),transparent 30%)}
+nav{transition:color .4s}nav.dark{color:var(--cream)}
+.bolsas .bh{position:absolute;top:96px;left:max(5vw,16px);right:max(5vw,16px);pointer-events:none}
+.bolsas h2{margin:0;font-size:clamp(40px,6vw,96px);color:var(--rosa)}
+.bolsas h2 .it{display:block;font-size:.4em;margin-top:.15em;color:var(--cream)}
+.binfo{position:absolute;left:max(5vw,16px);bottom:48px;max-width:420px;display:grid;gap:8px}
+.binfo .meta{font-size:13px;font-weight:600;color:#f2c9b5}
+.binfo h3{margin:0;font-weight:900;font-stretch:125%;font-size:clamp(28px,3vw,44px);line-height:1;text-transform:uppercase;color:var(--rosa)}
+.binfo p{margin:0;font-size:15px;opacity:.9}
+.binfo .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.binfo .pill{background:var(--rosa);color:var(--ink)}
+.binfo .pill.ghost{background:transparent;color:var(--cream)}
+.bnav{position:absolute;right:max(5vw,16px);bottom:48px;display:flex;gap:10px;align-items:center}
+.bnav button{width:52px;height:52px;border-radius:50%;border:1.5px solid #ffebef88;background:rgba(255,235,239,.06);color:var(--cream);display:grid;place-items:center;cursor:pointer;transition:background-color .2s cubic-bezier(.23,1,.32,1),transform .12s cubic-bezier(.23,1,.32,1)}.bnav button:active{transform:scale(.96)}
+@media(hover:hover) and (pointer:fine){.bnav button:hover{background:rgba(255,235,239,.18)}}
+.bnav small{font-size:13px;color:#e8c3b2;margin-right:6px}
+@media(max-width:700px){.bolsas .scrim{background:linear-gradient(to top,rgba(20,10,5,.85),rgba(20,10,5,.4) 38%,transparent 55%)}.binfo{bottom:96px;right:16px}.bnav{bottom:28px}.bnav small{display:none}.bolsas .bh{top:96px}}
+</style>
+</head>
+<body>
+<div class="concept" role="note" lang="en">Concept redesign by Nico — not affiliated with or endorsed by Café GILA. Real store: <a href="https://cafegila.com/">cafegila.com</a></div>
+<nav>
+  <a class="logo" href="#top" aria-label="GILA café, inicio"><b>GILA</b><span>café</span></a>
+  <div class="navr"><span class="bcorp" title="Café GILA es Empresa B Certificada">B Corp</span><a class="pill" href="#comparar">Comparar mezclas</a></div>
+</nav>
+
+<main id="top">
+<section class="hero">
+  <img src="img/hero.webp" alt="Raw green coffee beans falling onto a black clay comal">
+  <h1 class="disp">Siete mezclas<span class="it">un mismo grano</span></h1>
+  <p lang="en" class="lede">Every Café GILA blend starts as the same raw green bean. Pick one and scroll: watch how long it roasts, how it's ground and how it ends up in your cup.</p>
+  <div class="picker" id="picker" role="list"></div>
+</section>
+
+<section id="film" aria-label="La película de la mezcla">
+  <div class="stage">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <img id="rest" class="rest" alt="" aria-hidden="true">
+    <div class="veil"></div>
+    <div class="load" id="load"><span id="lt">Cargando la película…</span><div class="bar"><i id="lb"></i></div></div>
+    <div class="switch" id="switch" role="tablist" aria-label="Mezcla"></div>
+    <h2 class="bname disp" id="bname"></h2>
+    <div class="rail" id="rail"><span>Tueste</span><span>Molienda</span><span>Preparación</span><span>La taza</span></div>
+    <div class="ficha" id="ficha">
+      <div class="step" data-s="0">
+        <h3 id="o_h"></h3>
+        <div class="map" id="map"></div>
+        <div class="meter"><div class="track"><span class="kpos" id="kpos"><span class="knob" id="knob"></span></span></div><div class="ticks"><span>Verde</span><span>Medio</span><span>Oscuro</span></div></div>
+      </div>
+      <div class="step" data-s="1">
+        <h3 id="g_h"></h3>
+        <p id="g_p"></p>
+      </div>
+      <div class="step" data-s="2">
+        <h3 id="p_h"></h3>
+        <p id="p_p"></p>
+      </div>
+      <div class="step" data-s="3">
+        <h3 id="c_h"></h3>
+        <div class="chips" id="chips"></div>
+        <div class="bars" id="bars"></div>
+        <div class="buy"><span class="price" id="price"></span><a class="pill" id="buy" href="https://cafegila.com/">Ver en cafegila.com</a><a class="pill ghost" href="#top" id="again">Otra mezcla</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bolsas" id="bolsas" aria-label="La colección en 3D">
+  <canvas id="bagcv" aria-label="Siete bolsas de Café GILA en 3D. Arrastra para girar."></canvas>
+  <div class="scrim"></div>
+  <div class="bh"><h2 class="disp">La colección<span class="it">siete bolsas, un mismo grano</span></h2></div>
+  <div class="binfo" id="binfo" aria-live="polite"></div>
+  <div class="bnav"><small>Arrastra para girar · toca la bolsa</small><button id="bprev" aria-label="Bolsa anterior"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="bnext" aria-label="Bolsa siguiente"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+</section>
+
+<section class="cmp" id="comparar">
+  <div class="wrap">
+    <h2 class="disp">Comparar<span class="it">las siete mezclas</span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Mezcla</th><th>Tueste</th><th>Origen</th><th>Notas</th><th>Cuerpo</th><th>Acidez</th><th style="text-align:right">Precio</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <p lang="en" style="font-size:13px;opacity:.78;margin-top:14px">Details and prices (MXN) from cafegila.com product pages. Tap a row to watch that blend.</p>
+  </div>
+</section>
+
+<section class="story">
+  <div class="wrap two">
+    <div>
+      <h2 class="disp">Empresa B<span class="it">desde la raíz</span></h2>
+      <p lang="en">GILA began in 2004 with two friends who were passionate about their Mexican roots — one had worked on a finca, the other had launched a successful coffee brand. What they felt was missing was a great coffee with a strong social mission.</p>
+      <p lang="en">Today Café GILA is a certified B Corporation, and the first coffee in Mexico made with CoffeeBerry® Whole Coffee Fruit.</p>
+      <div class="facts"><div><b>2004</b><small>Año de fundación</small></div><div><b>B Corp</b><small>Empresa B Certificada</small></div><div><b>100%</b><small>Arábica mexicano de altura</small></div></div>
+    </div>
+    <figure><img src="img/cup-mexico.webp" alt="Talavera cup of coffee with Mexican chocolate and walnuts"></figure>
+  </div>
+</section>
+</main>
+
+<footer><div class="fw"><a class="logo" href="#top"><b>GILA</b><span>café</span></a><span lang="en">Concept redesign. Film generated for this design. Product details and prices from cafegila.com.</span></div></footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="vendor/bags.min.js"></script>
+<script>
+{
+/* ---------- data: Café GILA blends (cafegila.com) ---------- */
+const B = [
+ {id:"original", n:"Original", r:"m", roast:"Medio", towns:["Jaltenango","Coatepec","Córdoba"], notes:["Frutos rojos","Arándano","Caramelo","Naranja"], body:30, acid:75, bodyT:"Medio-bajo", acidT:"Media-alta", fmt:"Tostado y molido", price:189, u:"original",
+  roastTxt:"Tueste medio: sale del comal en café canela, antes de oscurecer.", grind:"Molido medio, listo para la cafetera.", prep:"Goteo lento", prepP:"Brewed through a paper filter so the bright red-fruit and citrus notes stay clean.", cup:"Ligera y brillante"},
+ {id:"descafeinado", n:"Descafeinado", r:"m", roast:"Medio", towns:["Córdoba"], notes:["Cítricos","Canela","Mandarina"], body:50, acid:75, bodyT:"Medio", acidT:"Media-alta", fmt:"Molido · 340 g", price:209, u:"descafeinado",
+  roastTxt:"Descafeinado por proceso natural, tueste medio para conservar los cítricos.", grind:"Molido medio.", prep:"Goteo para la noche", prepP:"All the character, none of the caffeine — made for the after-dinner cup.", cup:"Cítrica y especiada"},
+ {id:"master", n:"Master Blend", r:"o", roast:"Oscuro", towns:["Coatepec","Córdoba","Jaltenango"], notes:["Chocolate semiamargo","Vainilla","Avellana tostada"], body:75, acid:45, bodyT:"Medio-alto", acidT:"Balanceada", fmt:"Grano entero", price:379, u:"master-blend",
+  roastTxt:"Tueste oscuro: más tiempo en el comal hasta brillar con sus aceites.", grind:"Se vende en grano entero — muélelo justo antes.", prep:"Con leche o solo", prepP:"Creamy and balanced enough to take milk — GILA's own suggestion.", cup:"Intensa y cremosa"},
+ {id:"nube", n:"Nube de Aroma", r:"o", roast:"Oscuro", towns:["Coatepec","Teocelo","San Cristóbal","Pluma Hidalgo"], notes:["Chocolate","Frutos rojos","Avellana"], body:50, acid:50, bodyT:"Medio", acidT:"Balanceada", fmt:"Molido · 720 g", price:339, u:"nube-de-aroma",
+  roastTxt:"Cuatro pueblos de tres estados, tostados oscuro.", grind:"Tostado y molido.", prep:"Una nube de aroma", prepP:"An aromatic, enveloping blend — the steam says it before the first sip.", cup:"Aromática y envolvente"},
+ {id:"barista", n:"Barista Blend", r:"o", roast:"Oscuro", towns:["Veracruz","Chiapas"], states:true, notes:["Chocolate","Caramelo","Vainilla","Miel"], body:75, acid:35, bodyT:"Medio-alto", acidT:"Suave", fmt:"Grano entero · 1 kg", price:349, u:"barista-blend",
+  roastTxt:"Tueste oscuro pensado para extracciones constantes.", grind:"En grano, para molino de espresso.", prep:"Espresso con leche", prepP:"Designed for expressive espresso and milk drinks — like this cortado.", cup:"Dulce, a caramelo"},
+ {id:"premium", n:"Premium", r:"o", roast:"Oscuro", towns:["Pluma Hidalgo","Jaltenango","Coatepec"], notes:["Chocolate","Avellana","Frutos rojos"], body:50, acid:50, bodyT:"Medio", acidT:"Balanceada", fmt:"Molido · 340 g", price:174, u:"premium",
+  roastTxt:"Tueste oscuro que realza el aroma.", grind:"Tostado y molido.", prep:"Prensa francesa", prepP:"\"El equilibrio perfecto entre carácter y balance\" — a round cup for every day.", cup:"Redonda y equilibrada"},
+ {id:"mexico", n:"México", r:"o", roast:"Oscuro", towns:["Veracruz","Oaxaca","Chiapas"], states:true, notes:["Chocolate amargo","Avellana","Nuez tostada"], body:50, acid:60, bodyT:"Medio", acidT:"Frutal", fmt:"Molido · 720 g", price:369, u:"mexico",
+  roastTxt:"Las tres grandes regiones cafetaleras, tostadas oscuro.", grind:"Tostado y molido.", prep:"Tradición mexicana", prepP:"A tribute to Mexico's coffee regions: intense aroma, bittersweet chocolate and toasted nuts.", cup:"Intensa y tradicional"}
+];
+const STATES = [["Veracruz",["Coatepec","Teocelo","Córdoba"]],["Oaxaca",["Pluma Hidalgo"]],["Chiapas",["Jaltenango","San Cristóbal"]]];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+$("picker").innerHTML = B.map(b => `<button class="bl" role="listitem" data-b="${b.id}"><img src="img/cup-${b.id}.webp" alt=""><b>${esc(b.n)}</b><span class="roast ${b.r}"><i></i>${b.roast}</span><small>${esc(b.notes.slice(0,3).join(" · "))}</small></button>`).join("");
+$("switch").innerHTML = B.map(b => `<button class="${b.r}" data-b="${b.id}" role="tab"><i></i>${esc(b.n)}</button>`).join("");
+$("tb").innerHTML = B.map(b => `<tr data-b="${b.id}"><td><b>${esc(b.n)}</b></td><td>${b.roast}</td><td>${esc(b.states ? b.towns.join(", ") : b.towns.join(", "))}</td><td>${esc(b.notes.join(", "))}</td><td>${b.bodyT}</td><td>${b.acidT}</td><td class="n">MX$${b.price}</td></tr>`).join("");
+
+/* ---------- film engine: two quality tiers ----------
+   MOTION tier — light 1280×720 frames packed 16 to a sheet, decoded off-thread: cheap enough to never stall, even
+   in busy shots. REST tier — the moment you stop scrolling, a 2560×1440 frame (cut from the film after 4K AI
+   upscaling) fades in over it, so wherever you pause reads like a still photograph. Roast + grind frames are shared
+   by every blend of the same roast level. */
+const cv = $("cv"), ctx = cv.getContext("2d", {alpha:false});
+const small = () => innerWidth < 700 || innerHeight > innerWidth * 1.1;
+const META = {"R":{"medio":376,"oscuro":472},"P":{"medio":608,"oscuro":704},"n":{"original":1087,"descafeinado":1087,"master":1579,"nube":1555,"barista":1419,"premium":1603,"mexico":1183},"level":{"original":"medio","descafeinado":"medio","master":"oscuro","nube":"oscuro","barista":"oscuro","premium":"oscuro","mexico":"oscuro"},"geo":{"hd":{"w":1920,"h":1080,"cols":2,"per":4}},"RS":8};
+let pack = null, FAILS = 0;
+const BLOB = new Map(), BMP = new Map(), INF = new Set(), DEC = new Set();
+let shown = -1, cur = 0, dir = 1;
+
+function fit(){ const d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth*d); cv.height = Math.round(innerHeight*d); shown = -1; draw(true); }
+addEventListener("resize", fit);
+
+function cell(i){
+  const shared = i < pack.P, loc = shared ? i : i - pack.P, g = META.geo[pack.v];
+  const a = Math.floor(loc / g.per), c = loc % g.per;
+  return {u: `f/${shared ? pack.level : pack.id}/${pack.v}/${a}.webp`, x: (c % g.cols) * g.w, y: Math.floor(c / g.cols) * g.h, w: g.w, h: g.h, per: g.per};
+}
+const key = i => { const c = cell(i); return c.u + "#" + c.x + "," + c.y; };
+const CAP = () => small() ? 32 : 64;   // 1080p bitmaps are ~8 MB each in memory
+async function load(id){
+  const v = "hd", level = META.level[id];   // full-HD motion tier (single-encoded); 2560px stills when you stop
+  pack = {id, v, n: META.n[id], P: META.P[level], level};
+  shown = -1; restOff(true); $("load").style.opacity = 1; pump(); progress();
+}
+function order(){
+  const c = Math.round(cur), n = pack.n, per = META.geo[pack.v].per, out = [];
+  for (let k = 0; k < per*12; k += per) out.push(c + dir*k);
+  out.push(c - dir*per);
+  for (let i = 0; i < n; i += per) out.push(i);
+  return out;
+}
+function pump(){
+  if (!pack) return;
+  for (const i of order()){
+    if (INF.size >= 4) break;
+    if (i < 0 || i >= pack.n) continue;
+    const u = cell(i).u; if (BLOB.has(u) || INF.has(u)) continue;
+    INF.add(u);
+    fetch(u).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(bl => BLOB.set(u, bl)).catch(e => { FAILS++; if (FAILS > 8) $("lt").textContent = "No se pudo cargar la película (" + e + ")"; }).finally(() => { INF.delete(u); progress(); near(); if (FAILS < 30) pump(); });
+  }
+}
+function progress(){
+  if (!pack) return; let got = 0, tot = 0; const per = META.geo[pack.v].per;
+  for (let i = 0; i < pack.n; i += per){ tot++; if (BLOB.has(cell(i).u)) got++; }
+  $("lb").style.width = (got/tot*100).toFixed(0) + "%";
+  if (got / tot > .2 || bm(Math.round(cur))) $("load").style.opacity = 0;
+}
+function decode(i){
+  if (!pack || i < 0 || i >= pack.n) return;
+  const c = cell(i); if (BMP.has(key(i)) || DEC.has(c.u) || !BLOB.has(c.u) || DEC.size > 1) return;
+  DEC.add(c.u);
+  const p = pack;
+  createImageBitmap(BLOB.get(c.u)).then(async sheet => {
+    const base = i - ((i < p.P ? i : i - p.P) % c.per), jobs = [];
+    for (let j = base; j < Math.min(p.n, base + c.per); j++){
+      if ((j >= p.P) !== (base >= p.P)) break;
+      const k = key(j), q = cell(j); if (BMP.has(k)) continue;
+      jobs.push(createImageBitmap(sheet, q.x, q.y, q.w, q.h).then(b => BMP.set(k, b)));
+    }
+    await Promise.all(jobs); sheet.close && sheet.close();
+    DEC.delete(c.u);
+    if (BMP.size > CAP()){
+      const keep = new Set(); for (let k = -24; k <= 48; k++){ const j = Math.round(cur) + dir*k; if (j >= 0 && j < pack.n) keep.add(key(j)); }
+      for (const [k2, b2] of BMP){ if (!keep.has(k2)){ b2.close && b2.close(); BMP.delete(k2); } if (BMP.size <= CAP() - 16) break; }
+    }
+    draw(true); near();
+  }).catch(() => DEC.delete(c.u));
+}
+function near(){ if (!pack) return; const c = Math.round(cur), per = META.geo[pack.v].per; decode(c); decode(c + 1); for (let k = per; k < per*5; k += per) decode(c + dir*k); decode(c - dir*per); }
+const prefetch = () => { near(); pump(); };
+function bm(i){ return pack && i >= 0 && i < pack.n ? BMP.get(key(i)) : undefined; }
+function nearest(i){ if (!pack) return -1; if (bm(i)) return i; for (let k=1;k<pack.n;k++){ if (bm(i-dir*k)) return i-dir*k; if (k < 3 && bm(i+dir*k)) return i+dir*k; } return -1; }
+function blit(b, a){
+  const W = cv.width, H = cv.height, s = Math.max(W/b.width, H/b.height), w = b.width*s, h = b.height*s;
+  ctx.globalAlpha = a; ctx.drawImage(b, (W-w)/2, (H-h)/2, w, h); ctx.globalAlpha = 1;
+}
+function draw(force){
+  if (!pack) return;
+  const i = Math.floor(cur), f = cur - i, j = nearest(i); if (j < 0) return;
+  const k = j + Math.round(f*8)/8;
+  if (!force && k === shown) return;
+  blit(bm(j), 1);
+  if (j === i && f > .06 && bm(i+1)) blit(bm(i+1), f);   // sub-frame blend: motion, not steps
+  shown = k;
+}
+
+/* ---------- REST tier ---------- */
+const rest = $("rest"), RURL = new Map();
+let restF = -1, restWant = -1;
+function restIndex(){                       // nearest 2560-px still to where the film is (stills every 8th 48-fps frame)
+  if (!pack) return -1;
+  const last = pack.n - 1, f = Math.round(cur / META.RS) * META.RS;
+  return last - cur < META.RS / 2 ? last : Math.min(f, last);
+}
+const restSrc = f => f < pack.P ? `r/${pack.level}/${f}.webp` : `r/${pack.id}/${f}.webp`;
+async function restGet(f){
+  const u = restSrc(f); if (RURL.has(u)) return RURL.get(u);
+  const r = await fetch(u); if (!r.ok) throw r.status;
+  const url = URL.createObjectURL(await r.blob()); RURL.set(u, url);
+  if (RURL.size > 40){ const [k0, v0] = RURL.entries().next().value; URL.revokeObjectURL(v0); RURL.delete(k0); }
+  return url;
+}
+async function restOn(){
+  const f = restIndex(); if (f < 0 || f === restF || f === restWant) return;
+  restWant = f; const id = pack.id;
+  try{
+    const url = await restGet(f);
+    if (restWant !== f || !pack || pack.id !== id) return;
+    const im = new Image(); im.src = url; await im.decode();
+    if (restWant !== f) return;
+    rest.src = url; restF = f;
+    gsap.to(rest, {opacity:1, duration:.35, ease:"power2.out", overwrite:true});
+    [f + META.RS, f - META.RS, f + 2*META.RS].forEach(g => { if (g < 0) return; g = g >= pack.n - 1 - META.RS/2 ? pack.n - 1 : Math.floor(g / META.RS) * META.RS; if (g !== f) restGet(g).catch(() => {}); });
+  } catch(e){}
+}
+function restOff(now){ restWant = -1; if (restF < 0 && !now) return; restF = -1; gsap.to(rest, {opacity:0, duration: now ? 0 : .12, overwrite:true}); }
+
+/* ---------- blend UI ---------- */
+let blend = null;
+function setBlend(id, jump){
+  const b = B.find(x => x.id === id) || B[0];
+  if (blend && blend.id === b.id){ if (jump) jumpFilm(); return; }
+  blend = b;
+  try { history.replaceState(null, "", "#" + b.id); } catch(e){}
+  document.querySelectorAll("[data-b]").forEach(el => el.classList.toggle("on", el.dataset.b === b.id));
+  $("bname").innerHTML = `${esc(b.n)}<span class="it">${b.roast === "Medio" ? "tueste medio" : "tueste oscuro"} · ${esc(b.cup.toLowerCase())}</span>`;
+  $("o_h").textContent = b.roastTxt;
+  $("map").innerHTML = STATES.map(([s, ts]) => {
+    const on = b.states ? b.towns.includes(s) : ts.some(t => b.towns.includes(t));
+    return `<div class="st ${on ? "on" : ""}"><b>${s}</b>${ts.map(t => `<span class="${b.states ? (on ? "on" : "") : (b.towns.includes(t) ? "on" : "")}">${t}</span>`).join("")}</div>`;
+  }).join("");
+  $("g_h").textContent = b.fmt; $("g_p").textContent = b.grind;
+  $("p_h").textContent = b.prep; $("p_p").textContent = b.prepP;
+  $("c_h").textContent = b.cup;
+  $("chips").innerHTML = b.notes.map(n => `<span>${esc(n)}</span>`).join("");
+  $("bars").innerHTML = `<div><span>Cuerpo</span><i style="--w:${b.body}%"></i></div><div><span>Acidez</span><i style="--w:${b.acid}%"></i></div>`;
+  $("price").textContent = "MX$" + b.price;
+  $("buy").href = "https://cafegila.com/products/" + b.u;
+  load(b.id);
+  if (window.BAGS) BAGS.show(b.id);
+  if (jump) jumpFilm();
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-b]"); if (!t) return;
+  setBlend(t.dataset.b, !t.closest(".switch"));
+});
+$("again").addEventListener("click", e => { e.preventDefault(); lenis ? lenis.scrollTo(0) : scrollTo(0,0); });
+
+/* ---------- scroll: Lenis → ScrollTrigger → film ---------- */
+gsap.registerPlugin(ScrollTrigger);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let lenis = null;
+if (!reduce && window.Lenis){
+  lenis = new Lenis({lerp:.075, wheelMultiplier:.85, smoothWheel:true});
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add(t => lenis.raf(t*1000));
+  gsap.ticker.lagSmoothing(0);
+}
+// film timeline (seconds): roast 0–5, grind 5–10, brew 10–17, cup 17–end; the last 14% of scroll holds on the cup
+const PH = [0, .25, .5, .86];
+const steps = [...document.querySelectorAll(".step")], rail = [...document.querySelectorAll("#rail span")];
+let phase = -1;
+function setPhase(k){
+  if (k === phase) return; const prev = phase; phase = k;
+  rail.forEach((r,i) => r.classList.toggle("on", i === k));
+  if (prev >= 0) gsap.to(steps[prev], {autoAlpha:0, y:-14, duration:.35, ease:"power2.in", overwrite:true});
+  if (k === 3 && blend && !reduce) countUp($("price"), blend.price, {prefix:"MX$"});
+  gsap.fromTo(steps[k], {autoAlpha:0, y:18}, {autoAlpha:1, y:0, duration:.6, delay:prev >= 0 ? .2 : 0, ease:"expo.out", overwrite:true});
+}
+let target = 0;
+const st = ScrollTrigger.create({
+  trigger:"#film", start:"top top", end:() => "+=" + innerHeight * (small() ? 5 : 7.5),
+  pin:".stage", invalidateOnRefresh:true,
+  onUpdate: s => {
+    const t = Math.min(1, s.progress / .86);          // film time 0..1
+    if (pack) target = t * (pack.n - 1);
+    // stage boundaries follow this blend's film: roast ends, then the grind, then brew + cup
+    const ph = pack ? [0, META.R[pack.level] / pack.n, pack.P / pack.n, .86] : PH;
+    let k = 0; ph.forEach((v,i) => { if (t >= v) k = i; }); setPhase(k);
+    gsap.set("#kpos", {xPercent: (blend && blend.r === "o" ? 100 : 50) * Math.min(1, t / ph[1])});
+  }
+});
+function jumpFilm(){ const y = st.start + 2; lenis ? lenis.scrollTo(y, {duration:1.6}) : scrollTo({top:y, behavior:"smooth"}); }
+let still = 0;
+gsap.ticker.add((time, dt) => {
+  // Lenis already smooths the wheel; this light follow smooths touch and gaps in the motion tier
+  // while a sharp still is up, the playhead settles on that exact frame (it is at most 2 frames away)
+  const T = (restF >= 0 && Math.abs(target - restF) <= META.RS / 2 + .5) ? restF : target;
+  const d = T - cur;
+  if (Math.abs(d) < .02){
+    if (cur !== T){ cur = T; draw(); }
+    still += dt; if (still > 140) restOn();          // stopped for 140 ms → bring in the sharp still
+    return;
+  }
+  // settling onto the snapped rest frame is not "moving"; only a real scroll away hides the sharp still
+  still = 0; if (T === target && Math.abs(d) > .35) restOff();
+  dir = d > 0 ? 1 : -1;
+  cur += d * (lenis ? .5 : .22);
+  draw(); prefetch();
+});
+
+/* hero + compare entrances */
+if (!reduce){
+  gsap.from(".lede", {y:20, autoAlpha:0, duration:1.2, ease:"expo.out", delay:.6});
+  gsap.from(".bl", {y:60, autoAlpha:0, duration:1.2, stagger:.06, ease:"expo.out", delay:.7});
+  gsap.utils.toArray(".cmp h2,.story h2,.facts,.story figure").forEach(el => gsap.from(el, {y:40, autoAlpha:0, duration:1.1, ease:"expo.out", scrollTrigger:{trigger:el, start:"top 88%"}}));
+}
+
+/* ---------- React Bits, ported to vanilla GSAP (the site isn't a React app) ---------- */
+const fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
+// BlurText — words arrive from a blur, staggered (hero title)
+function blurText(el, delay){
+  const walk = n => [...n.childNodes].forEach(c => {
+    if (c.nodeType === 3){ const f = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) f.append(w); else { const s = document.createElement("span"); s.className = "bw"; s.textContent = w; f.append(s); } });
+      c.replaceWith(f);
+    } else walk(c);
+  });
+  walk(el);
+  gsap.fromTo(el.querySelectorAll(".bw"), {filter:"blur(12px)", autoAlpha:0, y:-40}, {filter:"blur(0px)", autoAlpha:1, y:0, duration:1.1, stagger:.12, ease:"power3.out", delay, clearProps:"filter,will-change"});
+}
+// TiltedCard — pointer-driven 3D tilt + moving glare on the blend cards
+function tilted(card){
+  card.insertAdjacentHTML("beforeend", '<span class="glare"></span>');
+  gsap.set(card, {transformPerspective:800});
+  const rx = gsap.quickTo(card, "rotationX", {duration:.6, ease:"power3"}), ry = gsap.quickTo(card, "rotationY", {duration:.6, ease:"power3"}), sc = gsap.quickTo(card, "scale", {duration:.6, ease:"power3"});
+  card.addEventListener("pointermove", e => {
+    const r = card.getBoundingClientRect(), x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
+    rx((.5 - y) * 24); ry((x - .5) * 24); sc(1.05);
+    card.style.setProperty("--gx", x*100 + "%"); card.style.setProperty("--gy", y*100 + "%");
+  });
+  card.addEventListener("pointerleave", () => { rx(0); ry(0); sc(1); });
+}
+// Magnet — buttons lean toward the pointer when it comes near
+function magnet(el, pad = 80, strength = 3){
+  el.classList.add("magnet");
+  const mx = gsap.quickTo(el, "x", {duration:.5, ease:"power3"}), my = gsap.quickTo(el, "y", {duration:.5, ease:"power3"});
+  addEventListener("pointermove", e => {
+    const r = el.getBoundingClientRect(); if (!r.width) return;
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const near = Math.abs(e.clientX - cx) < r.width/2 + pad && Math.abs(e.clientY - cy) < r.height/2 + pad;
+    mx(near ? (e.clientX - cx)/strength : 0); my(near ? (e.clientY - cy)/strength : 0);
+  }, {passive:true});
+}
+// CountUp — numbers roll up to their value
+function countUp(el, to, {prefix = "", dur = 1.2} = {}){
+  const o = {v:0}; gsap.to(o, {v:to, duration:dur, ease:"power3.out", overwrite:true, onUpdate:() => el.textContent = prefix + Math.round(o.v).toLocaleString("es-MX")});
+}
+// ScrollReveal — the story text comes into focus word by word as you scroll
+function scrollReveal(el){
+  el.innerHTML = el.textContent.split(/(\s+)/).map(w => w.trim() ? `<span class="sr">${esc(w)}</span>` : w).join("");
+  gsap.fromTo(el.querySelectorAll(".sr"), {opacity:.12, filter:"blur(4px)"}, {opacity:1, filter:"blur(0px)", stagger:.05, ease:"none",
+    scrollTrigger:{trigger:el, start:"top 85%", end:"bottom 55%", scrub:true}});
+}
+if (!reduce){
+  blurText(document.querySelector(".hero h1"), .15);
+  if (fine){ document.querySelectorAll(".bl").forEach(tilted); document.querySelectorAll(".pill").forEach(p => magnet(p)); }
+  document.querySelectorAll(".story p").forEach(scrollReveal);
+  document.querySelectorAll(".facts b").forEach(b => { const n = parseInt(b.textContent); if (!isNaN(n)) { const suf = b.textContent.replace(/^\d+/, ""); ScrollTrigger.create({trigger:b, start:"top 90%", once:true, onEnter:() => { const o={v:0}; gsap.to(o,{v:n,duration:n > 1000 ? 1.8 : 1.2,ease:"power3.out",onUpdate:()=>b.textContent = Math.round(o.v) + suf}); }}); } });
+}
+
+fit();
+setBlend((location.hash || "").slice(1) || "original", false);
+document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
+/* ---------- 3D bag collection (Three.js) ---------- */
+(function(){
+  const cv = $("bagcv"); if (!cv || !window.GILABags) return;
+  let ok = false; try { ok = !!document.createElement("canvas").getContext("webgl2"); } catch(e){}
+  if (!ok){ $("bolsas").style.display = "none"; return; }
+  const info = b => `<h3>${esc(b.n)}</h3><p>${esc(b.notes.join(" · "))}</p><p class="meta">${b.roast === "Oscuro" ? "Tueste oscuro" : "Tueste medio"} · ${esc(b.fmt)}</p><div class="row"><button class="pill" data-b="${b.id}">Ver su película</button><a class="pill ghost" href="https://cafegila.com/products/${b.u}" target="_blank" rel="noopener">MX$${b.price} · Comprar</a></div>`;
+  const start = () => {
+    window.BAGS = GILABags.init(cv, B, { base: "", onChange: b => { $("binfo").innerHTML = info(b); }, onPick: b => setBlend(b.id, true) });
+    if (typeof blend !== "undefined" && blend) BAGS.show(blend.id);
+    $("bprev").onclick = () => BAGS.prev(); $("bnext").onclick = () => BAGS.next();
+    ScrollTrigger.create({trigger:"#bolsas", start:"top 60px", end:"bottom 60px", toggleClass:{targets:"nav", className:"dark"}});
+  };
+  Promise.all([document.fonts.load('900 100px "Archivo"'), document.fonts.load('italic 60px "Instrument Serif"'), document.fonts.load('700 30px "Archivo"')]).catch(()=>{}).then(start);
+})();
+}
+</script>
+</body>
+</html>
